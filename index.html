@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="./media/logo.png" type="image/x-icon">
+    <title>Planora</title>
+
+    <!-- Bootstrap CDN Link-->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+
+    <style>
+        body {
+            background-color: #f5f0ff;
+            font-family: Arial, sans-serif;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #845ec2, #d65db1);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+        }
+
+        .task-card {
+            border-left: 6px solid #845ec2;
+        }
+
+        .completed {
+            background-color: #e8fff0;
+            border-left-color: #28a745;
+        }
+
+        .completed .task-name {
+            text-decoration: line-through;
+            color: gray;
+        }
+
+        .btn-primary {
+            background-color: #845ec2;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background-color: #6b43a5;
+        }
+
+        .task-name {
+            font-weight: bold;
+            font-size: 18px;
+        }
+    </style>
+
+</head>
+
+<body>
+    <div class="container mt-5 mb-5">
+        <div class="header text-center mb-4">
+            <h1 style="display: flex; align-items: center; justify-content: center; gap: 10px;"><img
+                    src="./media/logo.png" alt="Planora Logo" style="width: 70px; height: 55px;">Planora</h1>
+            <p class="mb-0">Organize your day, one task at a time!</p>
+        </div>
+        <!-- task form -->
+        <div class="card shadow p-4 mb-4">
+            <input type="hidden" id="editIndex" value="">
+            <h4 class="mb-3" id="title">✨ Add a New Task</h4>
+            <form id="taskForm">
+                <div class="mb-3">
+                    <label class="form-label">Task Name</label>
+                    <input type="text" id="taskName" class="form-control" placeholder="What do you need to do?"
+                        required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <input type="text" id="description" class="form-control" placeholder="Enter task description">
+                </div>
+                <button type="submit" id="saveBtn" class="btn btn-primary">Add Task</button>
+                <button onclick="clearData()" class="btn btn-secondary">Clear</button>
+            </form>
+        </div>
+        <!-- task summary -->
+        <div class="row mb-4 text-center">
+
+            <div class="col-md-4 mb-2">
+                <div class="card shadow p-3">
+                    <h5>📌 Total Tasks</h5>
+                    <h3 id="totalTasks">0</h3>
+                </div>
+            </div>
+            <div class="col-md-4 mb-2">
+                <div class="card shadow p-3">
+                    <h5>⏳ Pending Tasks</h5>
+                    <h3 id="pendingTasks">0</h3>
+                </div>
+            </div>
+            <div class="col-md-4 mb-2">
+                <div class="card shadow p-3">
+                    <h5>✅ Completed Tasks</h5>
+                    <h3 id="completedTasks">0</h3>
+                </div>
+            </div>
+        </div>
+        <!-- task list -->
+        <h4 class="mb-3">📝 My Tasks</h4>
+        <div id="taskList">
+        </div>
+    </div>
+</body>
+
+
+<script>
+    // get existing data
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    // form
+    document.getElementById("taskForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        let name = document.getElementById("taskName").value;
+        let description = document.getElementById("description").value;
+        let editIndex = document.getElementById("editIndex").value;
+
+        let task = {
+            name: name,
+            description: description,
+            completed: false
+        };
+
+        // add task
+        if (editIndex === "") {
+            tasks.push(task);
+            alert("Task Added Successfully");
+        }
+        else {
+            // update task
+            task.completed = tasks[editIndex].completed;
+            tasks[editIndex] = task;
+            alert("Task Updated Successfully");
+
+        }
+
+        saveData();
+        displayTasks();
+        clearData();
+    });
+
+    // save task
+    function saveData() {
+        localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    // display tasks
+    function displayTasks() {
+        let taskList = document.getElementById("taskList");
+        taskList.innerHTML = "";
+        let completed = 0;
+
+        tasks.forEach((task, index) => {
+            let status = "";
+            let button = "Complete";
+            if (task.completed == true) {
+                status = "completed";
+                button = "Completed";
+                completed++;
+            }
+
+            taskList.innerHTML +=
+                `
+                <div class="card shadow-sm p-3 mb-3 task-card ${status}">
+                    <h5 class="task-name">${task.name}</h5>
+                    <p>${task.description}</p>
+                    <div class="d-flex">
+                        <button onclick="completeTask(${index})" class="btn btn-success btn-sm me-2"${task.completed ? "disabled" : ""}>${button}</button>
+                        <button onclick="editTask(${index})" class="btn btn-warning btn-sm me-2">Edit</button>
+                        <button onclick="deleteTask(${index})" class="btn btn-danger btn-sm">Delete</button>
+                    </div>
+                </div>
+                `
+        });
+
+        // update counts
+        document.getElementById("totalTasks").innerHTML = tasks.length;
+        document.getElementById("completedTasks").innerHTML = completed;
+        document.getElementById("pendingTasks").innerHTML = tasks.length - completed;
+    }
+
+    // completed tasks
+    function completeTask(index) {
+        tasks[index].completed = true;
+        saveData();
+        displayTasks();
+    }
+
+    // edit task
+    function editTask(index) {
+        let task = tasks[index];
+        document.getElementById("taskName").value = task.name;
+        document.getElementById("description").value = task.description;
+        document.getElementById("title").innerHTML="✨ Edit Existing Task"
+        document.getElementById("saveBtn").innerHTML = "Update Task";
+        document.getElementById("editIndex").value = index;
+
+        window.scrollTo(0, 0);
+    }
+
+    // delete task
+    function deleteTask(index) {
+        let confirmDelete = confirm("Are you sure you want to delete?");
+        if (confirmDelete) {
+            tasks.splice(index, 1);
+            saveData();
+            displayTasks();
+            alert("Task Deleted Successfully");
+        }
+    }
+
+    // clear task
+    function clearData() {
+        document.getElementById("taskForm").reset();
+        document.getElementById("saveBtn").innerHTML = "Add Task";
+        document.getElementById("editIndex").value = "";
+    }
+
+    // initial rendering
+    displayTasks();
+
+</script>
+
+</html>
